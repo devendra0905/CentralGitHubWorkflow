@@ -1,0 +1,50 @@
+name: Central Security Scan (Trivy & Gitleaks)
+
+on:
+  workflow_call:
+    inputs:
+      fail_on_severity:
+        description: "Fail Trivy scan on these severities (e.g., CRITICAL,HIGH)"
+        required: false
+        type: string
+        default: "CRITICAL,HIGH"
+      exit_code:
+        description: "1 to fail build on findings, 0 to only warn"
+        required: false
+        type: string
+        default: "0"
+
+permissions:
+  contents: read
+
+jobs:
+  gitleaks-scan:
+    name: Gitleaks Secret Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # Full history check for leaked secrets
+
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  trivy-scan:
+    name: Trivy FS & Config Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run Trivy vulnerability & misconfig scan
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          scanners: 'vuln,misconfig'
+          severity: ${{ inputs.fail_on_severity }}
+          exit-code: ${{ inputs.exit_code }}
+          format: 'table'
