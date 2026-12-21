@@ -1,0 +1,89 @@
+name: Central Lint (YAML, Dockerfile, Terraform)
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  yaml-lint:
+    name: YAML Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Check for YAML files
+        id: check-yaml
+        run: |
+          if find . -type f \( -name "*.yml" -o -name "*.yaml" \) -not -path "./.git/*" | grep -q .; then
+            echo "found=true" >> $GITHUB_OUTPUT
+          else
+            echo "found=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Run yamllint
+        if: steps.check-yaml.outputs.found == 'true'
+        uses: ibiqlik/action-yamllint@v3
+        with:
+          config_data: |
+            extends: default
+            rules:
+              line-length: disable
+              document-start: disable
+
+  docker-lint:
+    name: Dockerfile Lint (Hadolint)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Check for Dockerfiles
+        id: check-docker
+        run: |
+          if find . -type f \( -name "Dockerfile" -o -name "Dockerfile.*" \) -not -path "./.git/*" | grep -q .; then
+            echo "found=true" >> $GITHUB_OUTPUT
+          else
+            echo "found=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Run Hadolint
+        if: steps.check-docker.outputs.found == 'true'
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          recursive: true
+
+  terraform-lint:
+    name: Terraform Format & Validate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Check for .tf files
+        id: check-tf
+        run: |
+          if find . -type f -name "*.tf" -not -path "./.git/*" | grep -q .; then
+            echo "found=true" >> $GITHUB_OUTPUT
+          else
+            echo "found=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Setup Terraform
+        if: steps.check-tf.outputs.found == 'true'
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Terraform Format Check
+        if: steps.check-tf.outputs.found == 'true'
+        run: terraform fmt -check -recursive
+
+      - name: Terraform Validate
+        if: steps.check-tf.outputs.found == 'true'
+        run: |
+          for dir in $(find . -type f -name "*.tf" -not -path "./.git/*" -exec dirname {} \; | sort -u); do
+            echo "Validating $dir..."
+            terraform -chdir="$dir" init -backend=false
+            terraform -chdir="$dir" validate
+          done
