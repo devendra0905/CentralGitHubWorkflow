@@ -1,0 +1,37 @@
+name: Archive or Unarchive Repository
+
+on:
+  workflow_dispatch:
+    inputs:
+      repo_name:
+        description: "Target repository name (e.g., TestingRepository)"
+        required: true
+        type: string
+      action:
+        description: "Choose action"
+        required: true
+        type: choice
+        options:
+          - archive
+          - unarchive
+
+jobs:
+  toggle-archive:
+    name: ${{ inputs.action }} ${{ inputs.repo_name }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Archive or Unarchive Repo via GitHub CLI
+        env:
+          GH_TOKEN: ${{ secrets.ADMIN_PAT }}
+          TARGET_REPO: "${{ github.repository_owner }}/${{ inputs.repo_name }}"
+          ACTION: "${{ inputs.action }}"
+        run: |
+          if [ "$ACTION" = "archive" ]; then
+            echo "Archiving $TARGET_REPO..."
+            gh repo archive "$TARGET_REPO" --yes
+            echo "✅ $TARGET_REPO is now archived."
+          else
+            echo "Unarchiving $TARGET_REPO..."
+            gh repo unarchive "$TARGET_REPO" --yes
+            echo "✅ $TARGET_REPO is now unarchived."
+          fi
