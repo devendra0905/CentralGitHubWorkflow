@@ -25,7 +25,10 @@ jobs:
           GH_TOKEN: ${{ secrets.ADMIN_PAT }}
           TARGET_REPO: "${{ github.repository_owner }}/${{ inputs.repo_name }}"
           ACTION: "${{ inputs.action }}"
-        run: |
+      run: |
+          echo "Triggered by: ${{ github.actor }}"
+          gh api users/${{ github.actor }} --jq '"Name: \(.name // "N/A") | Email: \(.email // "Private/Not Set")"'
+
           if [ "$ACTION" = "archive" ]; then
             echo "Archiving $TARGET_REPO..."
             gh repo archive "$TARGET_REPO" --yes
