@@ -1,0 +1,27 @@
+name: Reusable Deploy to gh-pages
+
+on:
+  workflow_call:
+    inputs:
+      publish_dir:
+        description: 'Folder to publish to gh-pages'
+        required: false
+        type: string
+        default: '.'
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout caller repository
+        uses: actions/checkout@v4
+
+      - name: Deploy to gh-pages branch
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ${{ inputs.publish_dir }}
+          keep_files: false
