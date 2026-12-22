@@ -9,6 +9,7 @@ on:
         type: string
       description:
         description: "Repository About description"
+        default: "Created from Admin Create Repository"
         required: true
         type: string
       visibility:
