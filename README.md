@@ -1,32 +1,16 @@
 # CentralGitHubWorkflow
 
-Central repository hosting reusable **GitHub Actions** workflows used across all repositories under `devendra0905`.
+Central repository hosting reusable **GitHub Actions** workflows and administrative automation used across repositories under `devendra0905`.
 
-## Available Workflows
+## Overview
 
-### `central-gh-pages.yaml`
-Automatically copies `releasenotes.md` from the caller repository as `README.md` and deploys it to the `gh-pages` branch (so GitHub Pages and the `gh-pages` branch preview always show the latest release notes).
+Instead of duplicating workflow logic in every repository, this repo acts as a single source of truth for CI/CD, security, documentation deployment, and repository lifecycle management.
 
-- **Workflow path:** `.github/workflows/central-gh-pages.yaml`
-- **Trigger:** `workflow_call`
-- **Branch ref:** `@master`
+- **Administrative Workflows (`workflow_dispatch`):** Run manually from this repo for tasks.
+- **Reusable Workflows (`workflow_call`):** Called by target repositories to standardize deployments, linting, and security checks.
 
-## How to Use in a Repository
-Add `.github/workflows/central-pages.yaml` to the target repository's default branch (`master` or `main`):
+## Highlights
 
-```yaml
-name: Deploy Pages
-
-on:
-  push:
-    branches:
-      - master   # change to 'main' if that is the default branch
-
-permissions:
-  contents: write
-
-jobs:
-  call-gh-pages:
-    uses: devendra0905/CentralGitHubWorkflow/.github/workflows/central-gh-pages.yaml@master
-    with:
-      publish_dir: '.'
+- Consistent CI/CD and quality standards across all connected repositories
+- Centralized maintenance — update once here to reflect across caller repos
+- Built-in audit logging and safety checks for administrative operations
