@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       repo_names:
-        description: "Comma-separated repo names (e.g., TestRepo1,TestRepo2)"
+        description: "Repository Names (Example: TestRepo1,TestRepo2)"
         required: true
         type: string
       reason:
