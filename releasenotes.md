@@ -1,9 +1,14 @@
 # CentralGitHubWorkflow
 
-# Release Notes
+## Release Notes
+---
+**Date:** 22 December 2026
 
------
-21 December 2026
+- Added multi-ecosystem `.github/dependabot.yaml` configuration for automated weekly dependency updates.
+- Standardized repository documentation (`README.md`) and `About` metadata across central and template repositories.
+- Enabled `protect-master` GitHub Ruleset for branch governance and mandatory status checks.
+- Maintained centralized reusable CI/CD, security scanning, and `gh-pages` release notes workflows.
 
-for any query, please contact to:
-singh.devops2107@gmail.com
+---
+
+For any query, please contact: [singh.devops2107@gmail.com](mailto:singh.devops2107@gmail.com)
