@@ -6,7 +6,7 @@ Central repository hosting reusable **GitHub Actions** workflows and administrat
 
 Instead of duplicating workflow logic in every repository, this repo acts as a single source of truth for CI/CD, security, documentation deployment, and repository lifecycle management.
 
-- **Administrative Workflows (`workflow_dispatch`):** Run manually from this repo for tasks.
+- **Administrative Workflows (`workflow_dispatch`):** Run manually from this repo for tasks like repository lifecycle management.
 - **Reusable Workflows (`workflow_call`):** Called by target repositories to standardize deployments, linting, and security checks.
 
 ## Highlights
