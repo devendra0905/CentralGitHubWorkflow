@@ -1,0 +1,47 @@
+name: "Admin: Create Repository"
+
+on:
+  workflow_dispatch:
+    inputs:
+      repo_name:
+        description: "New Repository Name"
+        required: true
+        type: string
+      description:
+        description: "Short repository description"
+        required: false
+        default: "Created from CentralRepoTemplate"
+        type: string
+      visibility:
+        description: "Repository visibility"
+        required: true
+        default: "public"
+        type: choice
+        options:
+          - public
+          - private
+
+jobs:
+  create-repo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create repository from CentralRepoTemplate
+        env:
+          GH_TOKEN: ${{ secrets.REPO_ADMIN_TOKEN }}
+        run: |
+          gh repo create "devendra0905/${{ inputs.repo_name }}" \
+            --template "devendra0905/CentralRepoTemplate" \
+            --include-all-branches \
+            --${{ inputs.visibility }} \
+            --description "${{ inputs.description }}"
+
+      - name: Enable GitHub Actions Read/Write permissions
+        env:
+          GH_TOKEN: ${{ secrets.REPO_ADMIN_TOKEN }}
+        run: |
+          sleep 5
+          gh api \
+            --method PUT \
+            "repos/devendra0905/${{ inputs.repo_name }}/actions/permissions/workflow" \
+            -f default_workflow_permissions="write" \
+            -F can_approve_pull_request_reviews=false
