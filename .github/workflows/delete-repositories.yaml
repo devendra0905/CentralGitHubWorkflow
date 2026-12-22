@@ -1,0 +1,55 @@
+name: Delete Repositories
+
+on:
+  workflow_dispatch:
+    inputs:
+      repo_names:
+        description: "Comma-separated repo names (e.g., TestRepo1,TestRepo2)"
+        required: true
+        type: string
+      reason:
+        description: "Reason for deletion (optional)"
+        required: false
+        type: string
+        default: "Manual cleanup"
+      confirm:
+        description: "Type DELETE to confirm permanent deletion"
+        required: true
+        type: string
+
+jobs:
+  delete-repos:
+    name: Delete selected repositories
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete repositories via GitHub CLI
+        env:
+          GH_TOKEN: ${{ secrets.ADMIN_PAT }}
+          OWNER: "${{ github.repository_owner }}"
+          REPOS: "${{ inputs.repo_names }}"
+          CONFIRM: "${{ inputs.confirm }}"
+        run: |
+          if [ "$CONFIRM" != "DELETE" ]; then
+            echo "❌ Confirmation failed! Please type DELETE exactly."
+            exit 1
+          fi
+
+          echo "Triggered by: ${{ github.actor }}"
+          echo "Reason: ${{ inputs.reason }}"
+          gh api "users/${{ github.actor }}" --jq '"Name: \(.name // "N/A") | Email: \(.email // "Private/Not Set")"'
+
+          IFS=',' read -ra REPO_ARRAY <<< "$REPOS"
+          for raw_repo in "${REPO_ARRAY[@]}"; do
+            REPO=$(echo "$raw_repo" | xargs)
+            if [ -z "$REPO" ]; then
+              continue
+            fi
+
+            TARGET_REPO="${OWNER}/${REPO}"
+            echo "Deleting ${TARGET_REPO}..."
+            if gh repo delete "$TARGET_REPO" --yes; then
+              echo "✅ ${TARGET_REPO} deleted successfully."
+            else
+              echo "⚠️ Failed to delete ${TARGET_REPO}."
+            fi
+          done
