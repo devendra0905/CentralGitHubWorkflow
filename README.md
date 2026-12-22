@@ -1,6 +1,6 @@
 # CentralGitHubWorkflow
 
-Central repository hosting reusable **GitHub Actions** workflows and administrative automation used across repositories under `devendra0905`.
+Central repository hosting reusable **GitHub Actions** workflows and administrative automation for CI/CD, security checks, deployments, and repository lifecycle management across `devendra0905`.
 
 ## Overview
 
