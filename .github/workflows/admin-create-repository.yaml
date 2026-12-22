@@ -27,7 +27,7 @@ jobs:
     steps:
       - name: Create repository from CentralRepoTemplate
         env:
-          GH_TOKEN: ${{ secrets.REPO_ADMIN_TOKEN }}
+          GH_TOKEN: ${{ secrets.ADMIN_PAT }}
         run: |
           gh repo create "devendra0905/${{ inputs.repo_name }}" \
             --template "devendra0905/CentralRepoTemplate" \
@@ -37,7 +37,7 @@ jobs:
 
       - name: Enable GitHub Actions Read/Write permissions
         env:
-          GH_TOKEN: ${{ secrets.REPO_ADMIN_TOKEN }}
+          GH_TOKEN: ${{ secrets.ADMIN_PAT }}
         run: |
           sleep 5
           gh api \
