@@ -10,7 +10,6 @@ on:
       description:
         description: "Repository About description"
         required: true
-        default: "Modular Terraform IaC labs for AWS"
         type: string
       visibility:
         description: "Repository visibility"
