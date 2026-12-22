@@ -1,4 +1,4 @@
-# central-github-workflows
+# CentralGitHubWorkflow
 
 # Release Notes
 
