@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       repo_name:
-        description: "Target repository name (Example: ArchiveTestRepo)"
+        description: "Target repository Name"
         required: true
         type: string
       action:
