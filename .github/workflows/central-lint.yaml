@@ -52,7 +52,7 @@ jobs:
 
       - name: Run Hadolint
         if: steps.check-docker.outputs.found == 'true'
-        uses: hadolint/hadolint-action@v3.1.0
+        uses: hadolint/hadolint-action@v3.5.0
         with:
           recursive: true
 
