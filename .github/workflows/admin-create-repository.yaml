@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       repo_name:
-        description: "New repository name (e.g., AWSLabs)"
+        description: "Repository Name (Example: AWSLabs)"
         required: true
         type: string
       description:
