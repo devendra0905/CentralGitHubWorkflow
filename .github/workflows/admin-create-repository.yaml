@@ -60,9 +60,17 @@ jobs:
           git config user.email "singh.devops2107@gmail.com"
 
           git checkout master
-          sed -i "s/# CentralRepoTemplate/# ${REPO_NAME}/g" README.md releasenotes.md
+
+          # Replace template name in README and releasenotes
+          sed -i "s/CentralRepoTemplate/${REPO_NAME}/g" README.md releasenotes.md
+
+          # Update description in README
           sed -i "s|^> .*|> ${REPO_DESC}|g" README.md
-          sed -i "s|\*\*Date:\*\*.*|\*\*Date:\*\* ${TODAY}|g" releasenotes.md
+
+          # Update date in releasenotes to: **Date** - **DD Month YYYY**
+          sed -i "s|\*\*Date:\*\*.*|\*\*Date\*\* - \*\*${TODAY}\*\*|g" releasenotes.md
+          sed -i "s|^Date - .*|\*\*Date\*\* - \*\*${TODAY}\*\*|g" releasenotes.md
+          sed -i "s|\*\*Date\*\* - .*|\*\*Date\*\* - \*\*${TODAY}\*\*|g" releasenotes.md
 
           if ! git diff --quiet; then
             git add README.md releasenotes.md
@@ -70,21 +78,26 @@ jobs:
             git push origin master
           fi
 
-          # release branch ko master ke same commit se banayein (no ahead/behind issue)
-          git checkout -b release
-          git push -u origin release
+          # Create/sync release branch from updated master
+          git checkout -B release
+          git push -f -u origin release
 
-          # gh-pages branch banayein taaki Pages API immediately enable ho sake
-          git checkout -b gh-pages
-          git push -u origin gh-pages
+          # Create/sync gh-pages branch from updated master
+          git checkout -B gh-pages
+          git push -f -u origin gh-pages
 
-      - name: Enable GitHub Pages (gh-pages / root)
+      - name: Enable or Update GitHub Pages (gh-pages / root)
         env:
           GH_TOKEN: ${{ secrets.ADMIN_PAT }}
         run: |
           sleep 5
           gh api \
             --method POST \
+            "repos/devendra0905/${{ inputs.repo_name }}/pages" \
+            -f "source[branch]=gh-pages" \
+            -f "source[path]=/" \
+          || gh api \
+            --method PUT \
             "repos/devendra0905/${{ inputs.repo_name }}/pages" \
             -f "source[branch]=gh-pages" \
             -f "source[path]=/"
