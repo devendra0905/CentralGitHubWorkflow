@@ -1,4 +1,4 @@
-name: Archive Unarchive Repository
+name: "Admin: Archive Unarchive Repository"
 
 on:
   workflow_dispatch:
