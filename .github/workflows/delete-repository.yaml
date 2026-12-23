@@ -1,4 +1,4 @@
-name: "Admin: Delete Repositories"
+name: "Admin: Delete Repository"
 
 on:
   workflow_dispatch:
