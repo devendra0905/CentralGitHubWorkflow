@@ -9,7 +9,6 @@ on:
         type: string
       description:
         description: "Repository About description"
-        default: "Created from Admin Create Repository"
         required: true
         type: string
       visibility:
@@ -32,7 +31,8 @@ jobs:
           gh repo create "devendra0905/${{ inputs.repo_name }}" \
             --template "devendra0905/CentralRepoTemplate" \
             --${{ inputs.visibility }} \
-            --description "${{ inputs.description }}"
+            --description "${{ inputs.description }}" \
+            --homepage "https://devendra0905.github.io/${{ inputs.repo_name }}/"
 
       - name: Enable GitHub Actions Read/Write permissions
         env:
@@ -45,7 +45,7 @@ jobs:
             -f default_workflow_permissions="write" \
             -F can_approve_pull_request_reviews=false
 
-      - name: Update README, releasenotes, and create synced release branch
+      - name: Update README, releasenotes, create release and gh-pages branches
         env:
           GH_TOKEN: ${{ secrets.ADMIN_PAT }}
         run: |
@@ -70,6 +70,21 @@ jobs:
             git push origin master
           fi
 
-          # Create the release branch from the same commit as the master branch (no ahead/behind issue).
+          # release branch ko master ke same commit se banayein (no ahead/behind issue)
           git checkout -b release
           git push -u origin release
+
+          # gh-pages branch banayein taaki Pages API immediately enable ho sake
+          git checkout -b gh-pages
+          git push -u origin gh-pages
+
+      - name: Enable GitHub Pages (gh-pages / root)
+        env:
+          GH_TOKEN: ${{ secrets.ADMIN_PAT }}
+        run: |
+          sleep 5
+          gh api \
+            --method POST \
+            "repos/devendra0905/${{ inputs.repo_name }}/pages" \
+            -f "source[branch]=gh-pages" \
+            -f "source[path]=/"
