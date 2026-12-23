@@ -1,4 +1,4 @@
-name: Delete Repositories
+name: Admin: Delete Repositories
 
 on:
   workflow_dispatch:
