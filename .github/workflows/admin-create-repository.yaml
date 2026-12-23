@@ -44,7 +44,7 @@ jobs:
             -f default_workflow_permissions="write" \
             -F can_approve_pull_request_reviews=false
 
-      - name: Initialize files and push master, release, gh-pages branches
+      - name: Initialize files and push master & release branches
         env:
           GH_TOKEN: ${{ secrets.ADMIN_PAT }}
         run: |
@@ -60,14 +60,22 @@ jobs:
           git config user.email "singh.devops2107@gmail.com"
           git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/devendra0905/${REPO_NAME}.git"
 
-          # 1. Generate README.md
+          # 1. Generate clean README.md (JenkinsTestRepository style)
           cat <<EOF > README.md
           # ${REPO_NAME}
 
-          > ${REPO_DESC}
+          ${REPO_DESC}
 
-          ## Release Notes
-          See [releasenotes.md](./releasenotes.md) for version history and updates.
+          ## Repository Structure
+
+          - \`.github/workflows/\` — Central reusable workflow deployment connected to CentralGitHubWorkflow
+          - \`.github/dependabot.yml\` — Automated weekly dependency & GitHub Actions updates
+          - \`README.md\` — Repository overview and structure
+          - \`releasenotes.md\` — Tracks updates, pipeline changes, and repository revisions over time. Release notes automatically published to \`gh-pages\`.
+
+          ## Live Release Notes
+
+          Deployed automatically via \`devendra0905/CentralGitHubWorkflow\`: 👉 [https://devendra0905.github.io/${REPO_NAME}/](https://devendra0905.github.io/${REPO_NAME}/)
 
           ---
           For any query, please contact: singh.devops2107@gmail.com
@@ -89,7 +97,7 @@ jobs:
           For any query, please contact: singh.devops2107@gmail.com
           EOF
 
-          # 3. Generate .github/workflows/deploy-pages.yml (with concurrency fix)
+          # 3. Generate .github/workflows/deploy-pages.yml
           cat <<'EOF' > .github/workflows/deploy-pages.yml
           name: Deploy Pages
 
@@ -140,11 +148,11 @@ jobs:
           git checkout -b gh-pages
           git push -u origin gh-pages
 
-      - name: Enable or Update GitHub Pages (gh-pages / root)
+      - name: Enable GitHub Pages (gh-pages / root)
         env:
           GH_TOKEN: ${{ secrets.ADMIN_PAT }}
         run: |
-          sleep 5
+          sleep 8
           gh api \
             --method POST \
             "repos/devendra0905/${{ inputs.repo_name }}/pages" \
