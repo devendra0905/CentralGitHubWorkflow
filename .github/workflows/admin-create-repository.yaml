@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       repo_name:
-        description: "New repository name (e.g., TerraformLabs)"
+        description: "Repository Name (Example: AWSLabs)"
         required: true
         type: string
       description:
@@ -24,12 +24,11 @@ jobs:
   create-repo:
     runs-on: ubuntu-latest
     steps:
-      - name: Create repository from CentralRepoTemplate
+      - name: Create blank repository
         env:
           GH_TOKEN: ${{ secrets.ADMIN_PAT }}
         run: |
           gh repo create "devendra0905/${{ inputs.repo_name }}" \
-            --template "devendra0905/CentralRepoTemplate" \
             --${{ inputs.visibility }} \
             --description "${{ inputs.description }}" \
             --homepage "https://devendra0905.github.io/${{ inputs.repo_name }}/"
@@ -38,14 +37,14 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.ADMIN_PAT }}
         run: |
-          sleep 5
+          sleep 3
           gh api \
             --method PUT \
             "repos/devendra0905/${{ inputs.repo_name }}/actions/permissions/workflow" \
             -f default_workflow_permissions="write" \
             -F can_approve_pull_request_reviews=false
 
-      - name: Update README, releasenotes, create release and gh-pages branches
+      - name: Initialize files and push master, release, gh-pages branches
         env:
           GH_TOKEN: ${{ secrets.ADMIN_PAT }}
         run: |
@@ -53,38 +52,93 @@ jobs:
           REPO_DESC="${{ inputs.description }}"
           TODAY=$(date +"%d %B %Y")
 
-          git clone "https://x-access-token:${GH_TOKEN}@github.com/devendra0905/${REPO_NAME}.git"
+          mkdir -p "${REPO_NAME}/.github/workflows"
           cd "${REPO_NAME}"
 
+          git init -b master
           git config user.name "devendra0905"
           git config user.email "singh.devops2107@gmail.com"
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/devendra0905/${REPO_NAME}.git"
 
-          git checkout master
+          # 1. Generate README.md
+          cat <<EOF > README.md
+          # ${REPO_NAME}
 
-          # Replace template name in README and releasenotes
-          sed -i "s/CentralRepoTemplate/${REPO_NAME}/g" README.md releasenotes.md
+          > ${REPO_DESC}
 
-          # Update description in README
-          sed -i "s|^> .*|> ${REPO_DESC}|g" README.md
+          ## Release Notes
+          See [releasenotes.md](./releasenotes.md) for version history and updates.
 
-          # Update date in releasenotes to: **Date** - **DD Month YYYY**
-          sed -i "s|\*\*Date:\*\*.*|\*\*Date\*\* - \*\*${TODAY}\*\*|g" releasenotes.md
-          sed -i "s|^Date - .*|\*\*Date\*\* - \*\*${TODAY}\*\*|g" releasenotes.md
-          sed -i "s|\*\*Date\*\* - .*|\*\*Date\*\* - \*\*${TODAY}\*\*|g" releasenotes.md
+          ---
+          For any query, please contact: singh.devops2107@gmail.com
+          EOF
 
-          if ! git diff --quiet; then
-            git add README.md releasenotes.md
-            git commit -m "chore: initialize ${REPO_NAME} README and releasenotes"
-            git push origin master
-          fi
+          # 2. Generate releasenotes.md
+          cat <<EOF > releasenotes.md
+          # ${REPO_NAME}
 
-          # Create/sync release branch from updated master
-          git checkout -B release
-          git push -f -u origin release
+          ## Release Notes
 
-          # Create/sync gh-pages branch from updated master
-          git checkout -B gh-pages
-          git push -f -u origin gh-pages
+          **Date** - **${TODAY}**
+
+          - Initial standardized repository setup.
+          - Pre-configured centralized GitHub Actions workflows (GitHub Pages deployment).
+          - Added Dependabot configuration.
+
+          ---
+          For any query, please contact: singh.devops2107@gmail.com
+          EOF
+
+          # 3. Generate .github/workflows/deploy-pages.yml (with concurrency fix)
+          cat <<'EOF' > .github/workflows/deploy-pages.yml
+          name: Deploy Pages
+
+          on:
+            push:
+              branches:
+                - main
+                - master
+            workflow_dispatch:
+
+          concurrency:
+            group: "pages-${{ github.ref }}"
+            cancel-in-progress: true
+
+          permissions:
+            contents: write
+
+          jobs:
+            call-gh-pages:
+              uses: devendra0905/CentralGitHubWorkflow/.github/workflows/central-gh-pages.yaml@master
+              with:
+                publish_dir: '.'
+          EOF
+
+          # 4. Generate .github/dependabot.yml
+          cat <<'EOF' > .github/dependabot.yml
+          version: 2
+          updates:
+            - package-ecosystem: "github-actions"
+              directory: "/"
+              schedule:
+                interval: "weekly"
+          EOF
+
+          # Remove leading indentation from heredocs
+          sed -i 's/^          //' README.md releasenotes.md .github/workflows/deploy-pages.yml .github/dependabot.yml
+
+          # Commit & push master
+          git add .
+          git commit -m "chore: initialize ${REPO_NAME} repository"
+          git push -u origin master
+
+          # Create & push release branch from same commit
+          git checkout -b release
+          git push -u origin release
+
+          # Create & push gh-pages branch from same commit
+          git checkout -b gh-pages
+          git push -u origin gh-pages
 
       - name: Enable or Update GitHub Pages (gh-pages / root)
         env:
