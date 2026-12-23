@@ -2,7 +2,7 @@
 
 ## Release Notes
 ---
-**Date:** 22 December 2026
+**Date** - **23 December 2026**
 
 - Added multi-ecosystem `.github/dependabot.yaml` configuration for automated weekly dependency updates.
 - Standardized repository documentation (`README.md`) and `About` metadata across central and template repositories.
