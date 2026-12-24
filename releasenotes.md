@@ -1,6 +1,12 @@
 # CentralGitHubWorkflow
 
 ## Release Notes
+
+**Date** - **24 December 2026**
+
+- Updated `create-repository.yaml` to generate `central-gh-pages.yaml` (`Deploy to gh-pages`) and standardized `mailto:` formatting.
+- Updated `README.md` with the complete list of reusable and administrative workflows.
+
 ---
 **Date** - **23 December 2026**
 
