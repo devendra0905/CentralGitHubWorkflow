@@ -1,4 +1,4 @@
-name: Central Security Scan (Trivy & Gitleaks)
+name: Central Security Scan (Gitleaks, Trivy, Checkov, Semgrep & Hadolint)
 
 on:
   workflow_call:
@@ -23,12 +23,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0   # Full history check for leaked secrets
 
       - name: Run Gitleaks
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -37,7 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Run Trivy vulnerability & misconfig scan
         uses: aquasecurity/trivy-action@master
@@ -48,3 +48,51 @@ jobs:
           severity: ${{ inputs.fail_on_severity }}
           exit-code: ${{ inputs.exit_code }}
           format: 'table'
+
+  checkov-scan:
+    name: Checkov IaC Security Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Run Checkov
+        uses: bridgecrewio/checkov-action@master
+        with:
+          directory: .
+          framework: terraform,kubernetes,dockerfile,github_actions
+          soft_fail: ${{ inputs.exit_code == '0' }}
+          output_format: cli
+
+  semgrep-scan:
+    name: Semgrep SAST Scan
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Run Semgrep
+        run: |
+          if [ "${{ inputs.exit_code }}" = "1" ]; then
+            semgrep scan --config auto --error .
+          else
+            semgrep scan --config auto .
+          fi
+
+  hadolint-scan:
+    name: Hadolint Dockerfile Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Run Hadolint (if Dockerfiles exist)
+        run: |
+          DOCKERFILES=$(find . -type f \( -name "Dockerfile" -o -name "*.Dockerfile" -o -name "Dockerfile.*" \))
+          if [ -z "$DOCKERFILES" ]; then
+            echo "No Dockerfiles found. Skipping Hadolint."
+            exit 0
+          fi
+          docker run --rm -i hadolint/hadolint < $(echo "$DOCKERFILES" | head -n 1) || [ "${{ inputs.exit_code }}" = "0" ]
