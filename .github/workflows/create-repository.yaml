@@ -68,7 +68,7 @@ jobs:
 
           ## Repository Structure
 
-          - \`.github/workflows/\` — Central reusable workflows (\`central-pages.yaml\`, \`lint.yaml\`, \`security-scan.yaml\`) connected to CentralGitHubWorkflow
+          - \`.github/workflows/\` — Central reusable workflows (\`central-gh-pages.yaml\`, \`lint.yaml\`, \`security-scan.yaml\`) connected to CentralGitHubWorkflow
           - \`README.md\` — Repository overview and structure
           - \`releasenotes.md\` — Tracks updates, pipeline changes, and repository revisions over time. Release notes automatically published to \`gh-pages\`.
 
@@ -77,7 +77,8 @@ jobs:
           Deployed automatically via \`devendra0905/CentralGitHubWorkflow\`: 👉 [https://devendra0905.github.io/${REPO_NAME}/](https://devendra0905.github.io/${REPO_NAME}/)
 
           ---
-          For any query, please contact: singh.devops2107@gmail.com
+
+          For any query, please contact: [singh.devops2107@gmail.com](mailto:singh.devops2107@gmail.com)
           EOF
 
           # 2. Generate releasenotes.md
@@ -93,12 +94,13 @@ jobs:
           - Configured standard branch structure (\`master\`, \`release\`) and automated GitHub Pages deployment.
 
           ---
+
           For any query, please contact: [singh.devops2107@gmail.com](mailto:singh.devops2107@gmail.com)
           EOF
 
-          # 3. Generate .github/workflows/central-pages.yaml
-          cat <<'EOF' > .github/workflows/central-pages.yaml
-          name: Deploy Pages
+          # 3. Generate .github/workflows/central-gh-pages.yaml
+          cat <<'EOF' > .github/workflows/central-gh-pages.yaml
+          name: Deploy to gh-pages
 
           on:
             push:
@@ -160,7 +162,7 @@ jobs:
           EOF
 
           # Remove leading indentation from heredocs
-          sed -i 's/^          //' README.md releasenotes.md .github/workflows/central-pages.yaml .github/workflows/lint.yaml .github/workflows/security-scan.yaml
+          sed -i 's/^          //' README.md releasenotes.md .github/workflows/central-gh-pages.yaml .github/workflows/lint.yaml .github/workflows/security-scan.yaml
 
           # Commit & push master
           git add .
