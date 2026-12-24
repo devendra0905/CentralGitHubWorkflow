@@ -4,6 +4,7 @@
 
 **Date** - **24 December 2026**
 
+- Upgraded `central-security-scan.yaml` to include Checkov (IaC), Semgrep (SAST), and Hadolint (Dockerfile) alongside Gitleaks and Trivy.
 - Updated `create-repository.yaml` to generate `central-gh-pages.yaml` (`Deploy to gh-pages`) and standardized `mailto:` formatting.
 - Updated `README.md` with the complete list of reusable and administrative workflows.
 
