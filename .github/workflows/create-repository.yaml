@@ -89,10 +89,11 @@ jobs:
           **Date** - **${TODAY}**
 
           - Initial standardized repository setup.
-          - Pre-configured centralized GitHub Actions workflows (Pages, Lint, Security Scan).
+          - Pre-configured centralized GitHub Actions workflows (gh-pages, Lint, Security Scan).
+          - Configured standard branch structure (\`master\`, \`release\`) and automated GitHub Pages deployment.
 
           ---
-          For any query, please contact: singh.devops2107@gmail.com
+          For any query, please contact: [singh.devops2107@gmail.com](mailto:singh.devops2107@gmail.com)
           EOF
 
           # 3. Generate .github/workflows/central-pages.yaml
