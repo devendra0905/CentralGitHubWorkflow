@@ -1,6 +1,11 @@
 # CentralGitHubWorkflow
 
 ## Release Notes
+
+**Date** - **24 December 2026**
+
+- Upgraded `central-security-scan.yaml` to include Checkov (IaC), Semgrep (SAST), and Hadolint (Dockerfile) alongside Gitleaks and Trivy.
+
 ---
 **Date** - **23 December 2026**
 
