@@ -8,21 +8,26 @@ Instead of duplicating workflow logic in every repository, this repo acts as a s
 
 ## Workflows
 
+All centralized workflows live in [`.github/workflows/`](.github/workflows/) and are organized into two categories:
+
 ### Reusable Workflows (`workflow_call`)
-- `central-gh-pages.yaml` — Builds and deploys `releasenotes.md` to GitHub Pages (`gh-pages`).
-- `central-lint.yaml` — Runs standardized linting checks across caller repositories.
-- `central-security-scan.yaml` — Runs standardized security scanning across caller repositories.
+Called automatically by connected repositories for:
+- Standardized linting and code quality checks.
+- Security and IaC scanning.
+- Automated branch syncing (`master` → `release`).
+- Automated release notes publishing to GitHub Pages (`gh-pages`).
 
 ### Administrative Workflows (`workflow_dispatch`)
-- `create-repository.yaml` — Creates a new standardized repository with `master`, `release`, and `gh-pages` branches, caller workflows, and GitHub Pages enabled.
-- `archive-unarchive-repository.yaml` — Archives or unarchives target repositories.
-- `delete-repository.yaml` — Deletes target repositories with safety checks.
+Run manually to manage the repository lifecycle across `devendra0905`:
+- Creating new standardized repositories.
+- Archiving and unarchiving repositories.
+- Deleting repositories with safety checks.
 
 ## Highlights
 
-- Consistent CI/CD and quality standards across all connected repositories
-- Centralized maintenance — update once here to reflect across caller repos
-- Automated dependency updates via `.github/dependabot.yaml` (scoped exclusively to this repo)
+- Consistent CI/CD and quality standards across all connected repositories.
+- Centralized maintenance — update once here to reflect across caller repos.
+- Automated dependency updates via `.github/dependabot.yaml`.
 
 ---
 
