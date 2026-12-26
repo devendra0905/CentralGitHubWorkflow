@@ -165,6 +165,10 @@ jobs:
           gh api "repos/devendra0905/CentralGitHubWorkflow/contents/.github/dependabot.yaml" \
             --jq '.content' | base64 -d > .github/dependabot.yaml
 
+          # 7. Copy .github/workflows/release-sync.yaml from CentralGitHubWorkflow
+          gh api "repos/devendra0905/CentralGitHubWorkflow/contents/.github/workflows/release-sync.yaml" \
+            --jq '.content' | base64 -d > .github/workflows/release-sync.yaml
+
           # Remove leading indentation from heredocs
           sed -i 's/^          //' README.md releasenotes.md .github/workflows/central-gh-pages.yaml .github/workflows/lint.yaml .github/workflows/security-scan.yaml
 
