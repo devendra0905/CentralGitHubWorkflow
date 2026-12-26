@@ -68,7 +68,7 @@ jobs:
 
           ## Repository Structure
 
-          - \`.github/workflows/\` — Central reusable workflows connected to CentralGitHubWorkflow.
+          - \`.github/\` — Centralized configuration and reusable GitHub Actions workflows connected to \`CentralGitHubWorkflow\`.
           - \`README.md\` — Repository overview and structure
           - \`releasenotes.md\` — Tracks updates, pipeline changes, and repository revisions over time. Release notes automatically published to \`gh-pages\`.
 
@@ -90,8 +90,8 @@ jobs:
           **Date** - **${TODAY}**
 
           - Initialized repository with standardized template files.
-          - Configured standard branch structure (`master`, `release`) and automated GitHub Pages deployment.
-          - Pre-configured centralized, reusable GitHub Actions workflows connected to `CentralGitHubWorkflow`.
+          - Configured standard branch structure (\`master\`, \`release\`) and automated GitHub Pages deployment.
+          - Pre-configured centralized, reusable GitHub Actions workflows connected to \`CentralGitHubWorkflow\`.
 
           ---
 
