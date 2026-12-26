@@ -161,6 +161,10 @@ jobs:
               uses: devendra0905/CentralGitHubWorkflow/.github/workflows/central-security-scan.yaml@master
           EOF
 
+          # 6. Copy .github/dependabot.yaml from CentralGitHubWorkflow
+          gh api "repos/devendra0905/CentralGitHubWorkflow/contents/.github/dependabot.yaml" \
+            --jq '.content' | base64 -d > .github/dependabot.yaml
+
           # Remove leading indentation from heredocs
           sed -i 's/^          //' README.md releasenotes.md .github/workflows/central-gh-pages.yaml .github/workflows/lint.yaml .github/workflows/security-scan.yaml
 
