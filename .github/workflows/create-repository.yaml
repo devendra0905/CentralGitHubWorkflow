@@ -89,9 +89,9 @@ jobs:
 
           **Date** - **${TODAY}**
 
-          - Initial standardized repository setup.
-          - Pre-configured centralized GitHub Actions workflows.
-          - Configured standard branch structure (\`master\`, \`release\`) and automated GitHub Pages deployment.
+          - Initialized repository with standardized template files.
+          - Configured standard branch structure (`master`, `release`) and automated GitHub Pages deployment.
+          - Pre-configured centralized, reusable GitHub Actions workflows connected to `CentralGitHubWorkflow`.
 
           ---
 
