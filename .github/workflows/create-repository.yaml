@@ -90,7 +90,7 @@ jobs:
           **Date** - **${TODAY}**
 
           - Initial standardized repository setup.
-          - Pre-configured centralized GitHub Actions workflows (gh-pages, Lint, Security Scan).
+          - Pre-configured centralized GitHub Actions workflows (gh-pages, Lint, Security Scan, Release Sync).
           - Configured standard branch structure (\`master\`, \`release\`) and automated GitHub Pages deployment.
 
           ---
