@@ -15,12 +15,8 @@ on:
           - master
           - release
         default: 'master'
-      version:
-        description: 'Release version (Example: 1.0.0, 2.0.1, 3.1.2)'
-        required: true
-        type: string
       message:
-        description: 'Tag message'
+        description: 'Tag message (optional short note)'
         required: false
         type: string
         default: 'Pre-deployment stable rollback tag'
@@ -48,12 +44,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-          DATE_IST=$(TZ="Asia/Kolkata" date +'%Y-%m-%d')
-          VER="${{ inputs.version }}"
-          # Agar 'v' pehle se na laga ho, to auto-add kar do
-          [[ "$VER" != v* ]] && VER="v${VER}"
-
-          TAG_NAME="${{ inputs.target_branch }}_stable_${DATE_IST}_${VER}"
+          TIMESTAMP_IST=$(TZ="Asia/Kolkata" date +'%Y-%m-%d_%H-%M')
+          TAG_NAME="${{ inputs.target_branch }}_stable_${TIMESTAMP_IST}"
 
           echo "Generated Tag: ${TAG_NAME}"
           echo "tag_name=${TAG_NAME}" >> "$GITHUB_OUTPUT"
