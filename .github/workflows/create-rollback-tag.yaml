@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       repo_name:
-        description: 'Repository Name'
+        description: 'Repository name'
         required: true
         type: string
       target_branch:
@@ -16,7 +16,7 @@ on:
           - release
         default: 'master'
       message:
-        description: 'Tag message (optional short note)'
+        description: 'Tag message'
         required: false
         type: string
         default: 'Pre-deployment stable rollback tag'
