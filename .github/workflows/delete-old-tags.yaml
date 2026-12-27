@@ -1,0 +1,92 @@
+name: "Admin: Cleanup Old Rollback Tags"
+
+on:
+  workflow_dispatch:
+    inputs:
+      repo_name:
+        description: 'Repository name'
+        required: true
+        type: string
+      target_branch:
+        description: 'Which branch tags to clean?'
+        required: true
+        type: choice
+        options:
+          - master
+          - release
+          - all
+        default: 'master'
+      keep_oldest:
+        description: 'Number of oldest (initial) tags to keep'
+        required: true
+        type: string
+        default: '3'
+      keep_latest:
+        description: 'Number of latest tags to keep'
+        required: true
+        type: string
+        default: '7'
+      delete_release:
+        description: 'Also delete associated GitHub Releases?'
+        required: true
+        type: choice
+        options:
+          - "true"
+          - "false"
+        default: "true"
+
+jobs:
+  cleanup-tags:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout target repository
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/${{ inputs.repo_name }}
+          token: ${{ secrets.ADMIN_PAT }}
+          fetch-depth: 0
+
+      - name: Delete middle rollback tags
+        env:
+          GH_TOKEN: ${{ secrets.ADMIN_PAT }}
+        run: |
+          KEEP_OLD="${{ inputs.keep_oldest }}"
+          KEEP_NEW="${{ inputs.keep_latest }}"
+          MIN_KEEP=$((KEEP_OLD + KEEP_NEW))
+          BRANCH="${{ inputs.target_branch }}"
+
+          if [[ "$BRANCH" == "all" ]]; then
+            PATTERN="*_stable_*"
+          else
+            PATTERN="${BRANCH}_stable_*"
+          fi
+
+          # Oldest se newest sort karo (YYYY-MM-DD_HH-MM format ke hisaab se)
+          TAGS=$(git tag -l "$PATTERN" --sort=refname)
+          TOTAL=$(echo "$TAGS" | grep -c . || true)
+
+          echo "Found $TOTAL tag(s) matching '$PATTERN'."
+          echo "Keeping oldest $KEEP_OLD and latest $KEEP_NEW (total $MIN_KEEP protected)."
+
+          if [[ "$TOTAL" -le "$MIN_KEEP" ]]; then
+            echo "Nothing to delete. All tags are within protected limits."
+            exit 0
+          fi
+
+          # Oldest KEEP_OLD hatao aur latest KEEP_NEW hatao -> sirf beech wale delete honge
+          MIDDLE_COUNT=$((TOTAL - KEEP_OLD - KEEP_NEW))
+          TAGS_TO_DELETE=$(echo "$TAGS" | tail -n +$((KEEP_OLD + 1)) | head -n "$MIDDLE_COUNT")
+
+          echo "Deleting $MIDDLE_COUNT middle tag(s)..."
+
+          for TAG in $TAGS_TO_DELETE; do
+            echo "Deleting tag: $TAG"
+
+            if [[ "${{ inputs.delete_release }}" == "true" ]]; then
+              gh release delete "$TAG" -R "${{ github.repository_owner }}/${{ inputs.repo_name }}" --yes || true
+            fi
+
+            git push origin --delete "$TAG"
+          done
+
+          echo "Cleanup complete!"
