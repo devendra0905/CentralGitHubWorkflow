@@ -1,10 +1,8 @@
 # CentralGitHubWorkflow
 
-Central repository hosting reusable GitHub Actions workflows and administrative automation for CI/CD, security checks, deployments, and repository lifecycle management across `devendra0905`.
+# CentralGitHubWorkflow
 
-## Overview
-
-Instead of duplicating workflow logic in every repository, this repo acts as a single source of truth for CI/CD, security, documentation deployment, and repository lifecycle management.
+Single source of truth hosting reusable GitHub Actions workflows and administrative automation for CI/CD, security checks, documentation deployments, and repository lifecycle management across `devendra0905` — eliminating duplicated workflow logic.
 
 ## Workflows
 
@@ -21,6 +19,7 @@ Called automatically by connected repositories for:
 Run manually to manage the repository lifecycle across `devendra0905`:
 - Creating new standardized repositories.
 - Archiving and unarchiving repositories.
+- Creating new standardized rollback tags.
 - Deleting repositories with safety checks.
 
 ## Highlights
