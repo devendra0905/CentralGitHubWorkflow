@@ -6,6 +6,8 @@
 
 - Supports `master`/`release` branch selection, auto-generated IST date and time (`<branch>_stable_<YYYY-MM-DD>_<HH-MM>`), customizable tag message, and duplicate tag validation.
 - Added administrative workflow (`.github/workflows/create-rollback-tag.yaml`) to create standardized rollback tags and optional GitHub Releases across any repository using `ADMIN_PAT`.
+- Added administrative workflow (`.github/workflows/delete-old-tags.yaml`) to clean up old rollback tags and optional GitHub Releases across any repository using `ADMIN_PAT`.
+- Protects the oldest initial tags (default: `3`) and the latest tags (default: `7`), deleting only intermediate `*_stable_*` tags by branch (`master`, `release`, or `all`).
 
 ---
 
