@@ -22,9 +22,12 @@ on:
         default: 'Pre-deployment stable rollback tag'
       create_release:
         description: 'Also publish a GitHub Release?'
-        required: false
-        type: boolean
-        default: true
+        required: true
+        type: choice
+        options:
+          - "true"
+          - "false"
+        default: "true"
 
 jobs:
   create-tag:
@@ -59,7 +62,7 @@ jobs:
           git push origin "${TAG_NAME}"
 
       - name: Create GitHub Release (Optional)
-        if: ${{ inputs.create_release }}
+        if: ${{ inputs.create_release == 'true' }}
         env:
           GH_TOKEN: ${{ secrets.ADMIN_PAT }}
         run: |
