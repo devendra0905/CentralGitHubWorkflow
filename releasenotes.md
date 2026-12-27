@@ -4,6 +4,13 @@
 
 **Date** - **27 December 2026**
 
+- Supports `master`/`release` branch selection, auto-generated IST date and time (`<branch>_stable_<YYYY-MM-DD>_<HH-MM>`), customizable tag message, and duplicate tag validation.
+- Added administrative workflow (`.github/workflows/create-rollback-tag.yaml`) to create standardized rollback tags and optional GitHub Releases across any repository using `ADMIN_PAT`.
+
+---
+
+**Date** - **27 December 2026**
+
 - Added central reusable ShellCheck lint workflow (`.github/workflows/central-shellcheck.yaml`) with configurable scan directory and severity inputs.
 - Includes duplicate tag validation to prevent overwriting existing tags.
 - Added administrative workflow (`.github/workflows/create-rollback-tag.yaml`) to create annotated rollback tags and optional GitHub Releases across any repository using `GH_PAT`.
