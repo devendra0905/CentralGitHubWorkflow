@@ -5,6 +5,9 @@
 **Date** - **27 December 2026**
 
 - Added central reusable ShellCheck lint workflow (`.github/workflows/central-shellcheck.yaml`) with configurable scan directory and severity inputs.
+- Includes duplicate tag validation to prevent overwriting existing tags.
+- Added administrative workflow (`.github/workflows/create-rollback-tag.yaml`) to create annotated rollback tags and optional GitHub Releases across any repository using `GH_PAT`.
+- Supports `master`/`release` branch selection, semantic version input (with automatic `v` prefix), optional custom label, and auto-generated IST date (`<branch>_stable_[label_]<YYYY-MM-DD>_v<version>`).
 
 ---
 
