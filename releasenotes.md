@@ -2,6 +2,12 @@
 
 ## Release Notes
 
+**Date** - **27 December 2026**
+
+- Added central reusable ShellCheck lint workflow (`.github/workflows/central-shellcheck.yaml`) with configurable scan directory and severity inputs.
+
+---
+
 **Date** - **24 December 2026**
 
 - Upgraded `central-security-scan.yaml` to include Checkov (IaC), Semgrep (SAST), and Hadolint (Dockerfile) alongside Gitleaks and Trivy.
@@ -9,6 +15,7 @@
 - Updated `README.md` with the complete list of reusable and administrative workflows.
 
 ---
+
 **Date** - **23 December 2026**
 
 - Added multi-ecosystem `.github/dependabot.yaml` configuration for automated weekly dependency updates.
