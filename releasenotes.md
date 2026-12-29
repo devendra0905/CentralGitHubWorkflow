@@ -2,6 +2,12 @@
 
 ## Release Notes
 
+**Date** - **30 December 2026**
+
+- Added centralized reusable Java Maven & Docker CI workflow (`.github/workflows/central-java-docker-ci.yaml`) triggered via `workflow_call` with configurable `java-version`, `image-name`, and `working-directory` inputs.
+- Added safe project file validation (`pom.xml` and `Dockerfile`) to gracefully skip builds in non-Java repositories without failing PR checks.
+
+---
 **Date** - **27 December 2026**
 
 - Supports `master`/`release` branch selection, auto-generated IST date and time (`<branch>_stable_<YYYY-MM-DD>_<HH-MM>`), customizable tag message, and duplicate tag validation.
