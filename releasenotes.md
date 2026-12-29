@@ -10,7 +10,6 @@
 - Protects the oldest initial tags (default: `3`) and the latest tags (default: `7`), deleting only intermediate `*_stable_*` tags by branch (`master`, `release`, or `all`).
 
 ---
-
 **Date** - **27 December 2026**
 
 - Added central reusable ShellCheck lint workflow (`.github/workflows/central-shellcheck.yaml`) with configurable scan directory and severity inputs.
@@ -19,7 +18,6 @@
 - Supports `master`/`release` branch selection, semantic version input (with automatic `v` prefix), optional custom label, and auto-generated IST date (`<branch>_stable_[label_]<YYYY-MM-DD>_v<version>`).
 
 ---
-
 **Date** - **24 December 2026**
 
 - Upgraded `central-security-scan.yaml` to include Checkov (IaC), Semgrep (SAST), and Hadolint (Dockerfile) alongside Gitleaks and Trivy.
@@ -27,7 +25,6 @@
 - Updated `README.md` with the complete list of reusable and administrative workflows.
 
 ---
-
 **Date** - **23 December 2026**
 
 - Added multi-ecosystem `.github/dependabot.yaml` configuration for automated weekly dependency updates.
@@ -36,5 +33,4 @@
 - Maintained centralized reusable CI/CD, security scanning, and `gh-pages` release notes workflows.
 
 ---
-
 For any query, please contact: [singh.devops2107@gmail.com](mailto:singh.devops2107@gmail.com)
