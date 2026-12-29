@@ -1,0 +1,57 @@
+name: Central Java Maven & Docker CI
+
+on:
+  workflow_call:
+    inputs:
+      java-version:
+        description: 'Java version to use'
+        required: false
+        type: string
+        default: '21'
+      image-name:
+        description: 'Docker image name for PR validation'
+        required: false
+        type: string
+        default: 'app-pr-check'
+      working-directory:
+        description: 'Directory containing pom.xml and Dockerfile'
+        required: false
+        type: string
+        default: '.'
+
+jobs:
+  build-and-validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Check project files
+        id: check
+        run: |
+          if [ -f "pom.xml" ] && [ -f "Dockerfile" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "No pom.xml or Dockerfile found — skipping Java/Docker CI."
+          fi
+
+      - name: Set up Java ${{ inputs.java-version }}
+        if: steps.check.outputs.ready == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'corretto'
+          java-version: ${{ inputs.java-version }}
+          cache: 'maven'
+
+      - name: Build artifact with Maven
+        if: steps.check.outputs.ready == 'true'
+        run: mvn clean package -DskipTests
+
+      - name: Validate Docker Image Build
+        if: steps.check.outputs.ready == 'true'
+        run: docker build -t ${{ inputs.image-name }}:${{ github.sha }} .
