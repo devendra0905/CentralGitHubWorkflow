@@ -4,11 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       TARGET_ID:
-        description: 'ASG Name, EC2 Instance ID(s), or resource ID (RDS/EKS/ECS in future)'
+        description: 'TARGET_ID — ASG Name (for ASG) OR EC2 Instance ID(s) (for EC2)'
         required: true
         type: string
       TARGET_TYPE:
-        description: 'Select AWS resource type'
+        description: 'TARGET_TYPE — Select Auto Scaling Group or standalone EC2'
         required: true
         default: 'ASG'
         type: choice
@@ -19,7 +19,7 @@ on:
           - EKS_NODEGROUP
           - ECS_SERVICE
       ACTION:
-        description: 'Action to perform (default: STATUS for safety)'
+        description: 'ACTION — Action to perform (default: STATUS for safety)'
         required: true
         default: 'STATUS'
         type: choice
@@ -29,7 +29,7 @@ on:
           - START_EC2
           - STOP_EC2
       SCALE_DIRECTION:
-        description: 'For SCALE_ASG only: SCALE_UP (e.g., 1 -> 2) or SCALE_DOWN (e.g., 1 -> 0)'
+        description: 'SCALE_DIRECTION — For SCALE_ASG only: SCALE_UP (1 -> 2) or SCALE_DOWN (1 -> 0)'
         required: true
         default: 'NONE'
         type: choice
@@ -38,12 +38,12 @@ on:
           - SCALE_UP
           - SCALE_DOWN
       DESIRED_CAPACITY:
-        description: 'Desired instance count (used only for SCALE_ASG)'
+        description: 'DESIRED_CAPACITY — Desired instance count (used only for SCALE_ASG)'
         required: false
         default: '1'
         type: string
       AWS_REGION:
-        description: 'Target AWS Region'
+        description: 'AWS_REGION — Target AWS Region'
         required: true
         default: 'ap-southeast-2'
         type: choice
@@ -51,12 +51,12 @@ on:
           - ap-southeast-2
           - ap-south-1
       DRY_RUN:
-        description: 'If checked, only prints the command without executing'
+        description: 'DRY_RUN — If checked, only prints the command without executing'
         required: true
         default: true
         type: boolean
       PROTECTED_INSTANCE_ID:
-        description: 'Optional: Jenkins/Critical EC2 ID to block accidental stop'
+        description: 'PROTECTED_INSTANCE_ID — Optional: Jenkins/Critical EC2 ID to block accidental stop'
         required: false
         default: 'i-0f39e7889ea1f42dd'
         type: string
