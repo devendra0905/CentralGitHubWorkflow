@@ -1,0 +1,189 @@
+name: AWS Infrastructure Control
+
+on:
+  workflow_dispatch:
+    inputs:
+      TARGET_ID:
+        description: 'ASG Name, EC2 Instance ID(s), or resource ID (RDS/EKS/ECS in future)'
+        required: true
+        type: string
+      TARGET_TYPE:
+        description: 'Select AWS resource type'
+        required: true
+        default: 'ASG'
+        type: choice
+        options:
+          - ASG
+          - EC2
+          - RDS
+          - EKS_NODEGROUP
+          - ECS_SERVICE
+      ACTION:
+        description: 'Action to perform (default: STATUS for safety)'
+        required: true
+        default: 'STATUS'
+        type: choice
+        options:
+          - STATUS
+          - SCALE_ASG
+          - START_EC2
+          - STOP_EC2
+      SCALE_DIRECTION:
+        description: 'For SCALE_ASG only: SCALE_UP (e.g., 1 -> 2) or SCALE_DOWN (e.g., 1 -> 0)'
+        required: true
+        default: 'NONE'
+        type: choice
+        options:
+          - NONE
+          - SCALE_UP
+          - SCALE_DOWN
+      DESIRED_CAPACITY:
+        description: 'Desired instance count (used only for SCALE_ASG)'
+        required: false
+        default: '1'
+        type: string
+      AWS_REGION:
+        description: 'Target AWS Region'
+        required: true
+        default: 'ap-southeast-2'
+        type: choice
+        options:
+          - ap-southeast-2
+          - ap-south-1
+      DRY_RUN:
+        description: 'If checked, only prints the command without executing'
+        required: true
+        default: true
+        type: boolean
+      PROTECTED_INSTANCE_ID:
+        description: 'Optional: Jenkins/Critical EC2 ID to block accidental stop'
+        required: false
+        default: 'i-0f39e7889ea1f42dd'
+        type: string
+
+jobs:
+  aws-control:
+    name: Execute AWS Control Action
+    runs-on: ubuntu-latest
+
+    permissions:
+      id-token: write   # Needed for AWS OIDC authentication (recommended)
+      contents: read
+
+    steps:
+      - name: Build Info & Audit Log
+        run: |
+          echo "Triggered by Actor : ${{ github.actor }}"
+          echo "Triggering Event   : ${{ github.event_name }}"
+          echo "Repository         : ${{ github.repository }}"
+          echo "Target             : ${{ inputs.TARGET_ID }}"
+          echo "Type               : ${{ inputs.TARGET_TYPE }}"
+          echo "Action             : ${{ inputs.ACTION }}"
+          echo "Scale Direction    : ${{ inputs.SCALE_DIRECTION }}"
+          echo "Desired Capacity   : ${{ inputs.DESIRED_CAPACITY }}"
+          echo "Region             : ${{ inputs.AWS_REGION }}"
+          echo "Dry Run            : ${{ inputs.DRY_RUN }}"
+
+      - name: Validate Input
+        run: |
+          if [ -z "$(echo '${{ inputs.TARGET_ID }}' | xargs)" ]; then
+            echo "::error::TARGET_ID cannot be empty! Enter a valid resource ID."
+            exit 1
+          fi
+
+          if [ "${{ inputs.TARGET_TYPE }}" != "ASG" ] && [ "${{ inputs.TARGET_TYPE }}" != "EC2" ]; then
+            echo "::warning::TARGET_TYPE '${{ inputs.TARGET_TYPE }}' is planned for future day-2 ops and is not implemented yet."
+            exit 0
+          fi
+
+          if [ "${{ inputs.ACTION }}" = "SCALE_ASG" ] && [ "${{ inputs.SCALE_DIRECTION }}" = "NONE" ]; then
+            echo "::error::Please select SCALE_UP or SCALE_DOWN in SCALE_DIRECTION when ACTION is SCALE_ASG."
+            exit 1
+          fi
+
+          if [ "${{ inputs.ACTION }}" = "STOP_EC2" ] && [ -n "${{ inputs.PROTECTED_INSTANCE_ID }}" ]; then
+            if echo "${{ inputs.TARGET_ID }}" | grep -q "${{ inputs.PROTECTED_INSTANCE_ID }}"; then
+              echo "::error::Safety Block: Cannot stop protected EC2 instance (${{ inputs.PROTECTED_INSTANCE_ID }})!"
+              exit 1
+            fi
+          fi
+
+      - name: Configure AWS Credentials
+        if: ${{ (inputs.TARGET_TYPE == 'ASG' || inputs.TARGET_TYPE == 'EC2') && (inputs.DRY_RUN == false || inputs.ACTION == 'STATUS' || inputs.ACTION == 'SCALE_ASG') }}
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          # Option A (Recommended): GitHub OIDC Role
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          # Option B (Fallback): Uncomment below if using IAM User keys in GitHub Secrets
+          # aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          # aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ inputs.AWS_REGION }}
+
+      - name: Execute AWS Action
+        if: ${{ inputs.TARGET_TYPE == 'ASG' || inputs.TARGET_TYPE == 'EC2' }}
+        env:
+          TARGET_ID: ${{ inputs.TARGET_ID }}
+          TARGET_TYPE: ${{ inputs.TARGET_TYPE }}
+          ACTION: ${{ inputs.ACTION }}
+          SCALE_DIRECTION: ${{ inputs.SCALE_DIRECTION }}
+          DESIRED_CAPACITY: ${{ inputs.DESIRED_CAPACITY }}
+          AWS_REGION: ${{ inputs.AWS_REGION }}
+          DRY_RUN: ${{ inputs.DRY_RUN }}
+        run: |
+          set -euo pipefail
+
+          CMD=""
+          VERIFY_CMD=""
+
+          if [ "$ACTION" = "STATUS" ]; then
+            if [ "$TARGET_TYPE" = "ASG" ]; then
+              CMD="aws autoscaling describe-auto-scaling-groups --region $AWS_REGION --auto-scaling-group-names $TARGET_ID --query 'AutoScalingGroups[*].{Name:AutoScalingGroupName,Min:MinSize,Max:MaxSize,Desired:DesiredCapacity,Instances:Instances[*].[InstanceId,LifecycleState]}' --output table"
+            elif [ "$TARGET_TYPE" = "EC2" ]; then
+              CMD="aws ec2 describe-instances --region $AWS_REGION --instance-ids $TARGET_ID --query 'Reservations[*].Instances[*].{ID:InstanceId,State:State.Name,Type:InstanceType,PrivateIP:PrivateIpAddress}' --output table"
+            fi
+
+          elif [ "$ACTION" = "SCALE_ASG" ]; then
+            CURRENT=$(aws autoscaling describe-auto-scaling-groups \
+              --region "$AWS_REGION" \
+              --auto-scaling-group-names "$TARGET_ID" \
+              --query 'AutoScalingGroups[0].DesiredCapacity' \
+              --output text)
+
+            echo "Current ASG Desired Capacity: $CURRENT | Requested: $DESIRED_CAPACITY | Direction: $SCALE_DIRECTION"
+
+            if [ "$SCALE_DIRECTION" = "SCALE_UP" ] && [ "$DESIRED_CAPACITY" -le "$CURRENT" ]; then
+              echo "::error::SCALE_UP selected, but DESIRED_CAPACITY ($DESIRED_CAPACITY) must be GREATER than current capacity ($CURRENT)."
+              exit 1
+            fi
+
+            if [ "$SCALE_DIRECTION" = "SCALE_DOWN" ] && [ "$DESIRED_CAPACITY" -ge "$CURRENT" ]; then
+              echo "::error::SCALE_DOWN selected, but DESIRED_CAPACITY ($DESIRED_CAPACITY) must be LESS than current capacity ($CURRENT)."
+              exit 1
+            fi
+
+            if [ "$DESIRED_CAPACITY" -eq 0 ]; then
+              MIN_SIZE=0
+            else
+              MIN_SIZE="$DESIRED_CAPACITY"
+            fi
+
+            CMD="aws autoscaling update-auto-scaling-group --region $AWS_REGION --auto-scaling-group-name $TARGET_ID --min-size $MIN_SIZE --desired-capacity $DESIRED_CAPACITY"
+            VERIFY_CMD="aws autoscaling describe-auto-scaling-groups --region $AWS_REGION --auto-scaling-group-names $TARGET_ID --query 'AutoScalingGroups[*].{Name:AutoScalingGroupName,Min:MinSize,Max:MaxSize,Desired:DesiredCapacity,Instances:Instances[*].[InstanceId,LifecycleState]}' --output table"
+
+          elif [ "$ACTION" = "START_EC2" ]; then
+            CMD="aws ec2 start-instances --region $AWS_REGION --instance-ids $TARGET_ID"
+
+          elif [ "$ACTION" = "STOP_EC2" ]; then
+            CMD="aws ec2 stop-instances --region $AWS_REGION --instance-ids $TARGET_ID"
+          fi
+
+          if [ "$DRY_RUN" = "true" ] && [ "$ACTION" != "STATUS" ]; then
+            echo "[DRY RUN] Would execute:"
+            echo "$CMD"
+          else
+            eval "$CMD"
+            if [ -n "$VERIFY_CMD" ]; then
+              echo "Verifying updated ASG status..."
+              eval "$VERIFY_CMD"
+            fi
+          fi
