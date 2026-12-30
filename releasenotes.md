@@ -2,6 +2,14 @@
 
 ## Release Notes
 
+**Date** - **31 December 2026**
+
+- Added manual AWS infrastructure control workflow (`.github/workflows/central-aws-infra-control.yaml` / `AWS Infrastructure Control`) triggered via `workflow_dispatch` to manage AWS EC2 and Auto Scaling Groups (ASG) directly from GitHub Actions with full audit logging (`github.actor`).
+- Standardized parameters for safe operations: `TARGET_ID`, `TARGET_TYPE` (`ASG`, `EC2`, plus future-ready placeholders for `RDS`, `EKS_NODEGROUP`, `ECS_SERVICE`), `ACTION` (`STATUS`, `SCALE_ASG`, `START_EC2`, `STOP_EC2`), `SCALE_DIRECTION` (`NONE`, `SCALE_UP`, `SCALE_DOWN`), `DESIRED_CAPACITY`, `AWS_REGION` (`ap-southeast-2`, `ap-south-1`), `DRY_RUN` (default: `true`), and `PROTECTED_INSTANCE_ID`.
+- Implemented directional ASG scaling validation against live `DesiredCapacity`, automatic post-scale `DescribeAutoScalingGroups` verification tables, and a protected instance guardrail to block accidental stops of critical/Jenkins EC2 hosts.
+- Configured GitHub OIDC authentication (`aws-actions/configure-aws-credentials@v4`) with optional IAM key fallback.
+
+---
 **Date** - **30 December 2026**
 
 - Added centralized reusable Java Maven & Docker CI workflow (`.github/workflows/central-java-docker-ci.yaml`) triggered via `workflow_call` with configurable `java-version`, `image-name`, and `working-directory` inputs.
