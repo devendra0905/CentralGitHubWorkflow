@@ -4,11 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       TARGET_ID:
-        description: 'TARGET_ID — ASG Name (for ASG) OR EC2 Instance ID(s) (for EC2)'
+        description: 'ASG name or EC2 instance ID'
         required: true
         type: string
       TARGET_TYPE:
-        description: 'TARGET_TYPE — Select Auto Scaling Group or standalone EC2'
+        description: 'Resource type'
         required: true
         default: 'ASG'
         type: choice
@@ -19,7 +19,7 @@ on:
           - EKS_NODEGROUP
           - ECS_SERVICE
       ACTION:
-        description: 'ACTION — Action to perform (default: STATUS for safety)'
+        description: 'Action to perform'
         required: true
         default: 'STATUS'
         type: choice
@@ -29,7 +29,7 @@ on:
           - START_EC2
           - STOP_EC2
       SCALE_DIRECTION:
-        description: 'SCALE_DIRECTION — For SCALE_ASG only: SCALE_UP (1 -> 2) or SCALE_DOWN (1 -> 0)'
+        description: 'Scale direction (SCALE_ASG only)'
         required: true
         default: 'NONE'
         type: choice
@@ -38,12 +38,12 @@ on:
           - SCALE_UP
           - SCALE_DOWN
       DESIRED_CAPACITY:
-        description: 'DESIRED_CAPACITY — Desired instance count (used only for SCALE_ASG)'
+        description: 'Desired count (SCALE_ASG only)'
         required: false
         default: '1'
         type: string
       AWS_REGION:
-        description: 'AWS_REGION — Target AWS Region'
+        description: 'AWS region'
         required: true
         default: 'ap-southeast-2'
         type: choice
@@ -51,12 +51,15 @@ on:
           - ap-southeast-2
           - ap-south-1
       DRY_RUN:
-        description: 'DRY_RUN — If checked, only prints the command without executing'
+        description: 'Dry run (preview only)'
         required: true
-        default: true
-        type: boolean
+        default: 'true'
+        type: choice
+        options:
+          - 'true'
+          - 'false'
       PROTECTED_INSTANCE_ID:
-        description: 'PROTECTED_INSTANCE_ID — Optional: Jenkins/Critical EC2 ID to block accidental stop'
+        description: 'Protected EC2 ID (optional)'
         required: false
         default: 'i-0f39e7889ea1f42dd'
         type: string
@@ -109,7 +112,7 @@ jobs:
           fi
 
       - name: Configure AWS Credentials
-        if: ${{ (inputs.TARGET_TYPE == 'ASG' || inputs.TARGET_TYPE == 'EC2') && (inputs.DRY_RUN == false || inputs.ACTION == 'STATUS' || inputs.ACTION == 'SCALE_ASG') }}
+        if: ${{ (inputs.TARGET_TYPE == 'ASG' || inputs.TARGET_TYPE == 'EC2') && (inputs.DRY_RUN == 'false' || inputs.ACTION == 'STATUS' || inputs.ACTION == 'SCALE_ASG') }}
         uses: aws-actions/configure-aws-credentials@v4
         with:
           # Option A (OIDC - for future upgraded AWS accounts):
