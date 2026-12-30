@@ -8,6 +8,7 @@
 - Standardized parameters for safe operations: `TARGET_ID`, `TARGET_TYPE` (`ASG`, `EC2`, plus future-ready placeholders for `RDS`, `EKS_NODEGROUP`, `ECS_SERVICE`), `ACTION` (`STATUS`, `SCALE_ASG`, `START_EC2`, `STOP_EC2`), `SCALE_DIRECTION` (`NONE`, `SCALE_UP`, `SCALE_DOWN`), `DESIRED_CAPACITY`, `AWS_REGION` (`ap-southeast-2`, `ap-south-1`), `DRY_RUN` (default: `true`), and `PROTECTED_INSTANCE_ID`.
 - Implemented directional ASG scaling validation against live `DesiredCapacity`, automatic post-scale `DescribeAutoScalingGroups` verification tables, and a protected instance guardrail to block accidental stops of critical/Jenkins EC2 hosts.
 - Configured GitHub OIDC authentication (`aws-actions/configure-aws-credentials@v4`) with optional IAM key fallback.
+- Enhanced `.github/workflows/delete-old-tags.yaml` (`Admin: Cleanup Old Rollback Tags`) with `set -euo pipefail` and explicit audit logs for protected oldest, protected latest, and deleted middle tags (verified on `TestRepo1` Run #2).
 
 ---
 **Date** - **30 December 2026**
