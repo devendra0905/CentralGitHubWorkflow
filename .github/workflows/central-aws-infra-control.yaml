@@ -112,11 +112,11 @@ jobs:
         if: ${{ (inputs.TARGET_TYPE == 'ASG' || inputs.TARGET_TYPE == 'EC2') && (inputs.DRY_RUN == false || inputs.ACTION == 'STATUS' || inputs.ACTION == 'SCALE_ASG') }}
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          # Option A (Recommended): GitHub OIDC Role
-          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
-          # Option B (Fallback): Uncomment below if using IAM User keys in GitHub Secrets
-          # aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          # aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          # Option A (OIDC - for future upgraded AWS accounts):
+          # role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          # Option B (IAM User keys - works on Free Tier):
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ inputs.AWS_REGION }}
 
       - name: Execute AWS Action
