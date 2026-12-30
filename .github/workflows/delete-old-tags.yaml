@@ -50,6 +50,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.ADMIN_PAT }}
         run: |
+          set -euo pipefail
+
           KEEP_OLD="${{ inputs.keep_oldest }}"
           KEEP_NEW="${{ inputs.keep_latest }}"
           MIN_KEEP=$((KEEP_OLD + KEEP_NEW))
@@ -61,7 +63,7 @@ jobs:
             PATTERN="${BRANCH}_stable_*"
           fi
 
-          # Oldest se newest sort karo (YYYY-MM-DD_HH-MM format ke hisaab se)
+          # Oldest se newest sort karo
           TAGS=$(git tag -l "$PATTERN" --sort=refname)
           TOTAL=$(echo "$TAGS" | grep -c . || true)
 
@@ -73,11 +75,17 @@ jobs:
             exit 0
           fi
 
-          # Oldest KEEP_OLD hatao aur latest KEEP_NEW hatao -> sirf beech wale delete honge
+          echo "--- PROTECTED (OLDEST $KEEP_OLD) ---"
+          echo "$TAGS" | head -n "$KEEP_OLD"
+
+          echo "--- PROTECTED (LATEST $KEEP_NEW) ---"
+          echo "$TAGS" | tail -n "$KEEP_NEW"
+
           MIDDLE_COUNT=$((TOTAL - KEEP_OLD - KEEP_NEW))
           TAGS_TO_DELETE=$(echo "$TAGS" | tail -n +$((KEEP_OLD + 1)) | head -n "$MIDDLE_COUNT")
 
-          echo "Deleting $MIDDLE_COUNT middle tag(s)..."
+          echo "--- DELETING $MIDDLE_COUNT MIDDLE TAG(S) ---"
+          echo "$TAGS_TO_DELETE"
 
           for TAG in $TAGS_TO_DELETE; do
             echo "Deleting tag: $TAG"
