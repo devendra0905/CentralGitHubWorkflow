@@ -82,8 +82,16 @@ jobs:
               --output text)
           fi
 
+          {
+            echo "### AWS Non-Default VPC Cleanup Summary"
+            echo ""
+            echo "| Region | VPC ID | Mode | Status |"
+            echo "| :--- | :--- | :--- | :--- |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
           if [ -z "$VPCS" ]; then
             echo "[OK] No non-default VPCs found in $AWS_REGION. Default VPC untouched."
+            echo "| \`$AWS_REGION\` | \`None\` | \`DRY_RUN=$DRY_RUN\` | No non-default VPCs found (Default VPC untouched) |" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
 
@@ -186,10 +194,12 @@ jobs:
             # 6. Delete Non-Default VPC
             if [ "$DRY_RUN" = "true" ]; then
               echo "  [DRY RUN] Would delete VPC: $VPC_ID"
+              echo "| \`$AWS_REGION\` | \`$VPC_ID\` | Dry Run | Preview Only |" >> "$GITHUB_STEP_SUMMARY"
             else
               echo "  [DELETING] VPC: $VPC_ID"
               aws ec2 delete-vpc --region "$AWS_REGION" --vpc-id "$VPC_ID"
               echo "  [DELETED] VPC: $VPC_ID"
+              echo "| \`$AWS_REGION\` | \`$VPC_ID\` | Live | Deleted |" >> "$GITHUB_STEP_SUMMARY"
             fi
           done
 
