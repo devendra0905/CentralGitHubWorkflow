@@ -20,7 +20,8 @@ Run manually to manage repositories and AWS infrastructure across `devendra0905`
 - Archiving and unarchiving repositories.
 - Creating and cleaning up standardized rollback tags (`create-rollback-tag.yaml`, `delete-old-tags.yaml`).
 - Deleting repositories with safety checks.
-- **AWS Infrastructure Control (`central-aws-infra-control.yaml`):** Parameterized day-2 operations for EC2 start/stop, ASG scaling (`SCALE_UP`/`SCALE_DOWN` validation), `DRY_RUN` previews, protected instance guardrails, OIDC auth, and future-ready hooks for RDS, EKS, and ECS.
+- **Admin: AWS Compute Control (`central-aws-compute-control.yaml`):** Parameterized day-2 operations for EC2 start/stop, ASG scaling (`SCALE_UP`/`SCALE_DOWN` validation), `DRY_RUN` previews, protected instance guardrails, OIDC auth, and future-ready hooks for RDS, EKS, and ECS.
+- **Admin: AWS Non-Default VPC Cleanup (`central-aws-vpc-cleanup.yaml`):** Safe cleanup workflow for non-default VPCs and dependent network resources (NAT Gateways, IGWs, Subnets, custom Route Tables, custom Security Groups) with strict AWS Default VPC protection and `DRY_RUN` preview mode.
 
 ## Highlights
 
