@@ -199,3 +199,18 @@ jobs:
               eval "$VERIFY_CMD"
             fi
           fi
+
+          {
+            echo "### AWS Compute Control Summary"
+            echo ""
+            echo "| Field | Value |"
+            echo "| :--- | :--- |"
+            echo "| **Actor** | \`${{ github.actor }}\` |"
+            echo "| **Region** | \`$AWS_REGION\` |"
+            echo "| **Target** | \`$TARGET_ID\` (\`$TARGET_TYPE\`) |"
+            echo "| **Action** | \`$ACTION\` |"
+            echo "| **Dry Run** | \`$DRY_RUN\` |"
+            if [ "$ACTION" = "SCALE_ASG" ]; then
+              echo "| **Direction / Desired** | \`$SCALE_DIRECTION\` → \`$DESIRED_CAPACITY\` |"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
