@@ -1,4 +1,4 @@
-name: "Admin: AWS Infrastructure Control"
+name: "Admin: AWS Compute Control"
 
 on:
   workflow_dispatch:
