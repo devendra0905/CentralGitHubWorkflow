@@ -116,7 +116,7 @@ jobs:
 
       - name: Configure AWS Credentials
         if: ${{ (inputs.TARGET_TYPE == 'ASG' || inputs.TARGET_TYPE == 'EC2') && (inputs.DRY_RUN == 'false' || inputs.ACTION == 'STATUS' || inputs.ACTION == 'SCALE_ASG') }}
-        uses: aws-actions/configure-aws-credentials@v5
+        uses: aws-actions/configure-aws-credentials@v6
         with:
           # Option A (OIDC - for future upgraded AWS accounts):
           # role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
