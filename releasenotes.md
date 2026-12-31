@@ -4,8 +4,8 @@
 
 **Date** - **31 December 2026**
 
-- Added manual AWS infrastructure control workflow (`.github/workflows/central-aws-infra-control.yaml` / `AWS Infrastructure Control`) triggered via `workflow_dispatch` to manage AWS EC2 and Auto Scaling Groups (ASG) directly from GitHub Actions with full audit logging (`github.actor`).
-- Standardized parameters for safe operations: `TARGET_ID`, `TARGET_TYPE` (`ASG`, `EC2`, plus future-ready placeholders for `RDS`, `EKS_NODEGROUP`, `ECS_SERVICE`), `ACTION` (`STATUS`, `SCALE_ASG`, `START_EC2`, `STOP_EC2`), `SCALE_DIRECTION` (`NONE`, `SCALE_UP`, `SCALE_DOWN`), `DESIRED_CAPACITY`, `AWS_REGION` (`ap-southeast-2`, `ap-south-1`), `DRY_RUN` (default: `true`), and `PROTECTED_INSTANCE_ID`.
+- Added manual AWS compute control workflow (`.github/workflows/central-aws-compute-control.yaml`) triggered via `workflow_dispatch` to manage AWS EC2 and Auto Scaling Groups (ASG) directly from GitHub Actions with full audit logging (`github.actor`).
+- Added manual AWS network cleanup workflow (`.github/workflows/central-aws-vpc-cleanup.yaml`) to safely scan and delete non-default VPCs and dependent resources (NAT Gateways, IGWs, Subnets, custom Route Tables, and custom Security Groups) while strictly protecting the AWS Default VPC (`isDefault=false` filter and `DRY_RUN` default: `true`).
 - Implemented directional ASG scaling validation against live `DesiredCapacity`, automatic post-scale `DescribeAutoScalingGroups` verification tables, and a protected instance guardrail to block accidental stops of critical/Jenkins EC2 hosts.
 - Configured GitHub OIDC authentication (`aws-actions/configure-aws-credentials@v4`) with optional IAM key fallback.
 - Enhanced `.github/workflows/delete-old-tags.yaml` (`Admin: Cleanup Old Rollback Tags`) with `set -euo pipefail` and explicit audit logs for protected oldest, protected latest, and deleted middle tags (verified on `TestRepo1` Run #2).
