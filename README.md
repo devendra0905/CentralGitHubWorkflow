@@ -25,10 +25,11 @@ Run manually to manage repositories and AWS infrastructure across `devendra0905`
 
 ## Highlights
 
+- Automated dependency updates via `.github/dependabot.yaml`.
 - Consistent CI/CD and quality standards across all connected repositories.
 - Centralized maintenance — update once here to reflect across caller repos.
-- Automated dependency updates via `.github/dependabot.yaml`.
 - Self-contained AWS infrastructure control UI in GitHub Actions (independent of local Jenkins hosts).
+- Repository's Own Pages (gh-pages.yaml): Calls central-gh-pages.yaml on main/master pushes to publish to GitHub Pages.
 
 ---
 For any query, please contact: [singh.devops2107@gmail.com](mailto:singh.devops2107@gmail.com)
