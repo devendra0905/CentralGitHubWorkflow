@@ -1,0 +1,154 @@
+name: "Admin: AWS Non-Default VPC Cleanup"
+
+on:
+  workflow_dispatch:
+    inputs:
+      AWS_REGION:
+        description: 'AWS region'
+        required: true
+        default: 'ap-southeast-2'
+        type: choice
+        options:
+          - ap-southeast-2
+          - ap-south-1
+      TARGET_VPC_ID:
+        description: 'Optional: Specific non-default VPC ID (leave blank to scan all non-default VPCs)'
+        required: false
+        default: ''
+        type: string
+      DRY_RUN:
+        description: 'Dry run (preview only)'
+        required: true
+        default: 'true'
+        type: choice
+        options:
+          - 'true'
+          - 'false'
+
+jobs:
+  vpc-cleanup:
+    name: Cleanup Non-Default VPC Resources
+    runs-on: ubuntu-latest
+
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Build Info & Audit Log
+        run: |
+          echo "Triggered by Actor : ${{ github.actor }}"
+          echo "Repository         : ${{ github.repository }}"
+          echo "Region             : ${{ inputs.AWS_REGION }}"
+          echo "Target VPC ID      : ${{ inputs.TARGET_VPC_ID || 'ALL_NON_DEFAULT' }}"
+          echo "Dry Run            : ${{ inputs.DRY_RUN }}"
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ inputs.AWS_REGION }}
+
+      - name: Scan & Cleanup Non-Default VPCs
+        env:
+          AWS_REGION: ${{ inputs.AWS_REGION }}
+          TARGET_VPC_ID: ${{ inputs.TARGET_VPC_ID }}
+          DRY_RUN: ${{ inputs.DRY_RUN }}
+        run: |
+          set -euo pipefail
+
+          # Fetch only non-default VPCs (AWS Default VPC is strictly protected)
+          if [ -n "$TARGET_VPC_ID" ]; then
+            IS_DEFAULT=$(aws ec2 describe-vpcs \
+              --region "$AWS_REGION" \
+              --vpc-ids "$TARGET_VPC_ID" \
+              --query "Vpcs[0].IsDefault" \
+              --output text)
+            if [ "$IS_DEFAULT" = "true" ]; then
+              echo "::error::Safety Block: $TARGET_VPC_ID is the AWS Default VPC. Aborting!"
+              exit 1
+            fi
+            VPCS="$TARGET_VPC_ID"
+          else
+            VPCS=$(aws ec2 describe-vpcs \
+              --region "$AWS_REGION" \
+              --filters "Name=isDefault,Values=false" \
+              --query "Vpcs[].VpcId" \
+              --output text)
+          fi
+
+          if [ -z "$VPCS" ]; then
+            echo "No non-default VPCs found in $AWS_REGION. Default VPC untouched."
+            exit 0
+          fi
+
+          for VPC_ID in $VPCS; do
+            echo "========================================"
+            echo "Processing Non-Default VPC: $VPC_ID"
+            echo "========================================"
+
+            # 1. NAT Gateways
+            NAT_GWS=$(aws ec2 describe-nat-gateways --region "$AWS_REGION" \
+              --filter "Name=vpc-id,Values=$VPC_ID" "Name=state,Values=available,pending" \
+              --query "NatGateways[].NatGatewayId" --output text)
+            for NAT in $NAT_GWS; do
+              echo "  [NAT Gateway] $NAT"
+              if [ "$DRY_RUN" = "false" ]; then
+                aws ec2 delete-nat-gateway --region "$AWS_REGION" --nat-gateway-id "$NAT"
+              fi
+            done
+
+            # 2. Internet Gateways (Detach + Delete)
+            IGWS=$(aws ec2 describe-internet-gateways --region "$AWS_REGION" \
+              --filters "Name=attachment.vpc-id,Values=$VPC_ID" \
+              --query "InternetGateways[].InternetGatewayId" --output text)
+            for IGW in $IGWS; do
+              echo "  [IGW] $IGW (detach & delete)"
+              if [ "$DRY_RUN" = "false" ]; then
+                aws ec2 detach-internet-gateway --region "$AWS_REGION" --internet-gateway-id "$IGW" --vpc-id "$VPC_ID"
+                aws ec2 delete-internet-gateway --region "$AWS_REGION" --internet-gateway-id "$IGW"
+              fi
+            done
+
+            # 3. Subnets
+            SUBNETS=$(aws ec2 describe-subnets --region "$AWS_REGION" \
+              --filters "Name=vpc-id,Values=$VPC_ID" \
+              --query "Subnets[].SubnetId" --output text)
+            for SUBNET in $SUBNETS; do
+              echo "  [Subnet] $SUBNET"
+              if [ "$DRY_RUN" = "false" ]; then
+                aws ec2 delete-subnet --region "$AWS_REGION" --subnet-id "$SUBNET"
+              fi
+            done
+
+            # 4. Custom Route Tables (skip main route table)
+            RTS=$(aws ec2 describe-route-tables --region "$AWS_REGION" \
+              --filters "Name=vpc-id,Values=$VPC_ID" \
+              --query "RouteTables[?Associations[0].Main!=\`true\`].RouteTableId" --output text)
+            for RT in $RTS; do
+              echo "  [Route Table] $RT"
+              if [ "$DRY_RUN" = "false" ]; then
+                aws ec2 delete-route-table --region "$AWS_REGION" --route-table-id "$RT" || true
+              fi
+            done
+
+            # 5. Custom Security Groups (skip 'default' SG)
+            SGS=$(aws ec2 describe-security-groups --region "$AWS_REGION" \
+              --filters "Name=vpc-id,Values=$VPC_ID" \
+              --query "SecurityGroups[?GroupName!='default'].GroupId" --output text)
+            for SG in $SGS; do
+              echo "  [Security Group] $SG"
+              if [ "$DRY_RUN" = "false" ]; then
+                aws ec2 delete-security-group --region "$AWS_REGION" --group-id "$SG" || true
+              fi
+            done
+
+            # 6. Delete Non-Default VPC
+            echo "  [VPC] Deleting $VPC_ID"
+            if [ "$DRY_RUN" = "false" ]; then
+              aws ec2 delete-vpc --region "$AWS_REGION" --vpc-id "$VPC_ID"
+            fi
+          done
+
+          echo "Done! Default VPC was never touched."
