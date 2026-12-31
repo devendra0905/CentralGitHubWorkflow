@@ -4,10 +4,11 @@
 
 **Date** - **31 December 2026**
 
+- Configured GitHub OIDC authentication (`aws-actions/configure-aws-credentials@v4`) with optional IAM key fallback.
+- Added caller workflow (.github/workflows/gh-pages.yaml) to invoke central-gh-pages.yaml on main/master pushes and publish repository release notes to GitHub Pages.
 - Added manual AWS compute control workflow (`.github/workflows/central-aws-compute-control.yaml`) triggered via `workflow_dispatch` to manage AWS EC2 and Auto Scaling Groups (ASG) directly from GitHub Actions with full audit logging (`github.actor`).
 - Added manual AWS network cleanup workflow (`.github/workflows/central-aws-vpc-cleanup.yaml`) to safely scan and delete non-default VPCs and dependent resources (NAT Gateways, IGWs, Subnets, custom Route Tables, and custom Security Groups) while strictly protecting the AWS Default VPC (`isDefault=false` filter and `DRY_RUN` default: `true`).
 - Implemented directional ASG scaling validation against live `DesiredCapacity`, automatic post-scale `DescribeAutoScalingGroups` verification tables, and a protected instance guardrail to block accidental stops of critical/Jenkins EC2 hosts.
-- Configured GitHub OIDC authentication (`aws-actions/configure-aws-credentials@v4`) with optional IAM key fallback.
 - Enhanced `.github/workflows/delete-old-tags.yaml` (`Admin: Cleanup Old Rollback Tags`) with `set -euo pipefail` and explicit audit logs for protected oldest, protected latest, and deleted middle tags (verified on `TestRepo1` Run #2).
 
 ---
