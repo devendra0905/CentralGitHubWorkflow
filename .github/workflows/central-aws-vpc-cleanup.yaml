@@ -37,11 +37,13 @@ jobs:
     steps:
       - name: Build Info & Audit Log
         run: |
+          echo "========================================"
           echo "Triggered by Actor : ${{ github.actor }}"
           echo "Repository         : ${{ github.repository }}"
           echo "Region             : ${{ inputs.AWS_REGION }}"
           echo "Target VPC ID      : ${{ inputs.TARGET_VPC_ID || 'ALL_NON_DEFAULT' }}"
           echo "Dry Run            : ${{ inputs.DRY_RUN }}"
+          echo "========================================"
 
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v4
@@ -60,6 +62,7 @@ jobs:
 
           # Fetch only non-default VPCs (AWS Default VPC is strictly protected)
           if [ -n "$TARGET_VPC_ID" ]; then
+            echo "[INFO] Checking if $TARGET_VPC_ID is the AWS Default VPC..."
             IS_DEFAULT=$(aws ec2 describe-vpcs \
               --region "$AWS_REGION" \
               --vpc-ids "$TARGET_VPC_ID" \
@@ -71,6 +74,7 @@ jobs:
             fi
             VPCS="$TARGET_VPC_ID"
           else
+            echo "[INFO] Scanning all non-default VPCs in $AWS_REGION..."
             VPCS=$(aws ec2 describe-vpcs \
               --region "$AWS_REGION" \
               --filters "Name=isDefault,Values=false" \
@@ -79,76 +83,115 @@ jobs:
           fi
 
           if [ -z "$VPCS" ]; then
-            echo "No non-default VPCs found in $AWS_REGION. Default VPC untouched."
+            echo "[OK] No non-default VPCs found in $AWS_REGION. Default VPC untouched."
             exit 0
           fi
 
           for VPC_ID in $VPCS; do
+            echo ""
             echo "========================================"
             echo "Processing Non-Default VPC: $VPC_ID"
+            echo "Mode: DRY_RUN=$DRY_RUN"
             echo "========================================"
 
             # 1. NAT Gateways
             NAT_GWS=$(aws ec2 describe-nat-gateways --region "$AWS_REGION" \
               --filter "Name=vpc-id,Values=$VPC_ID" "Name=state,Values=available,pending" \
               --query "NatGateways[].NatGatewayId" --output text)
-            for NAT in $NAT_GWS; do
-              echo "  [NAT Gateway] $NAT"
-              if [ "$DRY_RUN" = "false" ]; then
-                aws ec2 delete-nat-gateway --region "$AWS_REGION" --nat-gateway-id "$NAT"
-              fi
-            done
+            if [ -z "$NAT_GWS" ]; then
+              echo "  [NAT Gateway] None found."
+            else
+              for NAT in $NAT_GWS; do
+                if [ "$DRY_RUN" = "true" ]; then
+                  echo "  [DRY RUN] Would delete NAT Gateway: $NAT"
+                else
+                  echo "  [DELETING] NAT Gateway: $NAT"
+                  aws ec2 delete-nat-gateway --region "$AWS_REGION" --nat-gateway-id "$NAT"
+                  echo "  [DELETED] NAT Gateway: $NAT"
+                fi
+              done
+            fi
 
             # 2. Internet Gateways (Detach + Delete)
             IGWS=$(aws ec2 describe-internet-gateways --region "$AWS_REGION" \
               --filters "Name=attachment.vpc-id,Values=$VPC_ID" \
               --query "InternetGateways[].InternetGatewayId" --output text)
-            for IGW in $IGWS; do
-              echo "  [IGW] $IGW (detach & delete)"
-              if [ "$DRY_RUN" = "false" ]; then
-                aws ec2 detach-internet-gateway --region "$AWS_REGION" --internet-gateway-id "$IGW" --vpc-id "$VPC_ID"
-                aws ec2 delete-internet-gateway --region "$AWS_REGION" --internet-gateway-id "$IGW"
-              fi
-            done
+            if [ -z "$IGWS" ]; then
+              echo "  [IGW] None found."
+            else
+              for IGW in $IGWS; do
+                if [ "$DRY_RUN" = "true" ]; then
+                  echo "  [DRY RUN] Would detach & delete IGW: $IGW"
+                else
+                  echo "  [DELETING] Detaching & deleting IGW: $IGW"
+                  aws ec2 detach-internet-gateway --region "$AWS_REGION" --internet-gateway-id "$IGW" --vpc-id "$VPC_ID"
+                  aws ec2 delete-internet-gateway --region "$AWS_REGION" --internet-gateway-id "$IGW"
+                  echo "  [DELETED] IGW: $IGW"
+                fi
+              done
+            fi
 
             # 3. Subnets
             SUBNETS=$(aws ec2 describe-subnets --region "$AWS_REGION" \
               --filters "Name=vpc-id,Values=$VPC_ID" \
               --query "Subnets[].SubnetId" --output text)
-            for SUBNET in $SUBNETS; do
-              echo "  [Subnet] $SUBNET"
-              if [ "$DRY_RUN" = "false" ]; then
-                aws ec2 delete-subnet --region "$AWS_REGION" --subnet-id "$SUBNET"
-              fi
-            done
+            if [ -z "$SUBNETS" ]; then
+              echo "  [Subnet] None found."
+            else
+              for SUBNET in $SUBNETS; do
+                if [ "$DRY_RUN" = "true" ]; then
+                  echo "  [DRY RUN] Would delete Subnet: $SUBNET"
+                else
+                  echo "  [DELETING] Subnet: $SUBNET"
+                  aws ec2 delete-subnet --region "$AWS_REGION" --subnet-id "$SUBNET"
+                  echo "  [DELETED] Subnet: $SUBNET"
+                fi
+              done
+            fi
 
             # 4. Custom Route Tables (skip main route table)
             RTS=$(aws ec2 describe-route-tables --region "$AWS_REGION" \
               --filters "Name=vpc-id,Values=$VPC_ID" \
               --query "RouteTables[?Associations[0].Main!=\`true\`].RouteTableId" --output text)
-            for RT in $RTS; do
-              echo "  [Route Table] $RT"
-              if [ "$DRY_RUN" = "false" ]; then
-                aws ec2 delete-route-table --region "$AWS_REGION" --route-table-id "$RT" || true
-              fi
-            done
+            if [ -z "$RTS" ]; then
+              echo "  [Route Table] No custom route tables found."
+            else
+              for RT in $RTS; do
+                if [ "$DRY_RUN" = "true" ]; then
+                  echo "  [DRY RUN] Would delete Route Table: $RT"
+                else
+                  echo "  [DELETING] Route Table: $RT"
+                  aws ec2 delete-route-table --region "$AWS_REGION" --route-table-id "$RT" || echo "  [WARN] Could not delete Route Table: $RT"
+                fi
+              done
+            fi
 
             # 5. Custom Security Groups (skip 'default' SG)
             SGS=$(aws ec2 describe-security-groups --region "$AWS_REGION" \
               --filters "Name=vpc-id,Values=$VPC_ID" \
               --query "SecurityGroups[?GroupName!='default'].GroupId" --output text)
-            for SG in $SGS; do
-              echo "  [Security Group] $SG"
-              if [ "$DRY_RUN" = "false" ]; then
-                aws ec2 delete-security-group --region "$AWS_REGION" --group-id "$SG" || true
-              fi
-            done
+            if [ -z "$SGS" ]; then
+              echo "  [Security Group] No custom security groups found."
+            else
+              for SG in $SGS; do
+                if [ "$DRY_RUN" = "true" ]; then
+                  echo "  [DRY RUN] Would delete Security Group: $SG"
+                else
+                  echo "  [DELETING] Security Group: $SG"
+                  aws ec2 delete-security-group --region "$AWS_REGION" --group-id "$SG" || echo "  [WARN] Could not delete Security Group: $SG"
+                fi
+              done
+            fi
 
             # 6. Delete Non-Default VPC
-            echo "  [VPC] Deleting $VPC_ID"
-            if [ "$DRY_RUN" = "false" ]; then
+            if [ "$DRY_RUN" = "true" ]; then
+              echo "  [DRY RUN] Would delete VPC: $VPC_ID"
+            else
+              echo "  [DELETING] VPC: $VPC_ID"
               aws ec2 delete-vpc --region "$AWS_REGION" --vpc-id "$VPC_ID"
+              echo "  [DELETED] VPC: $VPC_ID"
             fi
           done
 
-          echo "Done! Default VPC was never touched."
+          echo ""
+          echo "[DONE] Cleanup scan finished. AWS Default VPC was never touched."
