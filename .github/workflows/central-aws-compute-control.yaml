@@ -76,6 +76,7 @@ jobs:
     steps:
       - name: Build Info & Audit Log
         run: |
+          echo "========================================"
           echo "Triggered by Actor : ${{ github.actor }}"
           echo "Triggering Event   : ${{ github.event_name }}"
           echo "Repository         : ${{ github.repository }}"
@@ -86,6 +87,7 @@ jobs:
           echo "Desired Capacity   : ${{ inputs.DESIRED_CAPACITY }}"
           echo "Region             : ${{ inputs.AWS_REGION }}"
           echo "Dry Run            : ${{ inputs.DRY_RUN }}"
+          echo "========================================"
 
       - name: Validate Input
         run: |
@@ -110,6 +112,7 @@ jobs:
               exit 1
             fi
           fi
+          echo "[OK] Input validation passed."
 
       - name: Configure AWS Credentials
         if: ${{ (inputs.TARGET_TYPE == 'ASG' || inputs.TARGET_TYPE == 'EC2') && (inputs.DRY_RUN == 'false' || inputs.ACTION == 'STATUS' || inputs.ACTION == 'SCALE_ASG') }}
@@ -139,6 +142,7 @@ jobs:
           VERIFY_CMD=""
 
           if [ "$ACTION" = "STATUS" ]; then
+            echo "[INFO] Fetching current status for $TARGET_TYPE ($TARGET_ID)..."
             if [ "$TARGET_TYPE" = "ASG" ]; then
               CMD="aws autoscaling describe-auto-scaling-groups --region $AWS_REGION --auto-scaling-group-names $TARGET_ID --query 'AutoScalingGroups[*].{Name:AutoScalingGroupName,Min:MinSize,Max:MaxSize,Desired:DesiredCapacity,Instances:Instances[*].[InstanceId,LifecycleState]}' --output table"
             elif [ "$TARGET_TYPE" = "EC2" ]; then
@@ -152,7 +156,7 @@ jobs:
               --query 'AutoScalingGroups[0].DesiredCapacity' \
               --output text)
 
-            echo "Current ASG Desired Capacity: $CURRENT | Requested: $DESIRED_CAPACITY | Direction: $SCALE_DIRECTION"
+            echo "[INFO] Current ASG Desired Capacity: $CURRENT | Requested: $DESIRED_CAPACITY | Direction: $SCALE_DIRECTION"
 
             if [ "$SCALE_DIRECTION" = "SCALE_UP" ] && [ "$DESIRED_CAPACITY" -le "$CURRENT" ]; then
               echo "::error::SCALE_UP selected, but DESIRED_CAPACITY ($DESIRED_CAPACITY) must be GREATER than current capacity ($CURRENT)."
@@ -174,19 +178,24 @@ jobs:
             VERIFY_CMD="aws autoscaling describe-auto-scaling-groups --region $AWS_REGION --auto-scaling-group-names $TARGET_ID --query 'AutoScalingGroups[*].{Name:AutoScalingGroupName,Min:MinSize,Max:MaxSize,Desired:DesiredCapacity,Instances:Instances[*].[InstanceId,LifecycleState]}' --output table"
 
           elif [ "$ACTION" = "START_EC2" ]; then
+            echo "[INFO] Preparing to START EC2 instance: $TARGET_ID"
             CMD="aws ec2 start-instances --region $AWS_REGION --instance-ids $TARGET_ID"
 
           elif [ "$ACTION" = "STOP_EC2" ]; then
+            echo "[INFO] Preparing to STOP EC2 instance: $TARGET_ID"
             CMD="aws ec2 stop-instances --region $AWS_REGION --instance-ids $TARGET_ID"
           fi
 
           if [ "$DRY_RUN" = "true" ] && [ "$ACTION" != "STATUS" ]; then
-            echo "[DRY RUN] Would execute:"
-            echo "$CMD"
+            echo "[DRY RUN] Would execute command:"
+            echo "  $CMD"
           else
+            echo "[EXECUTING] $CMD"
             eval "$CMD"
+            echo "[SUCCESS] Action '$ACTION' executed on $TARGET_TYPE ($TARGET_ID)."
+
             if [ -n "$VERIFY_CMD" ]; then
-              echo "Verifying updated ASG status..."
+              echo "[VERIFY] Fetching updated ASG status..."
               eval "$VERIFY_CMD"
             fi
           fi
